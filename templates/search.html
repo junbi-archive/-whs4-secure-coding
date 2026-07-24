@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}상품 검색{% endblock %}
+{% block content %}
+<h2>상품 검색</h2>
+<form method="get" action="{{ url_for('search') }}">
+  <input type="text" name="q" value="{{ query }}" placeholder="제목/설명으로 검색" maxlength="100">
+  <button type="submit">검색</button>
+</form>
+
+{% if query %}
+  <p class="hint-text">"{{ query }}" 검색 결과: {{ products|length }}건</p>
+{% endif %}
+
+{% if products %}
+<ul class="product-grid">
+  {% for product in products %}
+    <li class="product-card">
+      <a class="title" href="{{ url_for('view_product', product_id=product.id) }}">{{ product.title }}</a>
+      <span class="price-tag">{{ "{:,}".format(product.price) }}원</span>
+    </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="empty-state">검색 결과가 없습니다.</p>
+{% endif %}
+<p style="margin-top:20px;"><a href="{{ url_for('dashboard') }}">대시보드로 돌아가기</a></p>
+{% endblock %}

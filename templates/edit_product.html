@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}상품 수정{% endblock %}
+{% block content %}
+<h2>상품 수정</h2>
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  제목: <input type="text" name="title" required maxlength="100" value="{{ product.title }}"><br>
+  설명: <br>
+  <textarea name="description" rows="4" cols="50" required maxlength="1000">{{ product.description }}</textarea><br>
+  가격: <input type="number" name="price" required min="0" max="100000000" step="1" value="{{ product.price }}"><br>
+  <button type="submit">수정 완료</button>
+</form>
+<p><a href="{{ url_for('view_product', product_id=product.id) }}">취소하고 돌아가기</a></p>
+{% endblock %}

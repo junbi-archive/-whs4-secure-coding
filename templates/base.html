@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}My Market{% endblock %}</title>
+  <!-- Socket.IO 클라이언트 라이브러리 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+  <style>
+    /* ------------------------------------------------------------------
+       디자인 토큰
+       컨셉: "물건에 두 번째 삶을 주는 동네 장터" — 낡은 크라프트 색지 배경 위에
+       흰 가격표(카드)를 올려둔 느낌. 웹폰트 CDN은 쓰지 않고(CSP를 굳이 느슨하게
+       열지 않기 위해) 시스템에 있는 한글 서체 스택으로만 구성.
+    ------------------------------------------------------------------ */
+    :root {
+      --bg: #ECE7DA;
+      --paper: #FFFFFF;
+      --paper-soft: #F6F3EA;
+      --ink: #22302A;
+      --ink-soft: #5B6660;
+      --line: #DAD3C0;
+      --moss: #3F6D52;
+      --moss-dark: #2C4E3B;
+      --moss-tint: #E4EEE7;
+      --mustard: #B9781E;
+      --mustard-tint: #F6E9D1;
+      --rust: #AE4F30;
+      --rust-tint: #F5E2DA;
+      --shadow: 0 1px 2px rgba(34,48,42,0.06), 0 6px 18px rgba(34,48,42,0.06);
+
+      --font-display: "Gowun Batang", "Nanum Myeongjo", "Noto Serif KR", Georgia, serif;
+      --font-body: "Pretendard", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+      --font-mono: "IBM Plex Mono", "D2Coding", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      background-color: var(--bg);
+      background-image: radial-gradient(circle at 1px 1px, rgba(34,48,42,0.05) 1px, transparent 0);
+      background-size: 24px 24px;
+      font-family: var(--font-body);
+      color: var(--ink);
+      margin: 0;
+      padding: 0;
+      line-height: 1.65;
+    }
+
+    /* ------------------------------------------------------------------
+       내비게이션
+    ------------------------------------------------------------------ */
+    nav {
+      background-color: var(--paper);
+      border-bottom: 1px solid var(--line);
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.15rem;
+      color: var(--ink);
+      text-decoration: none;
+      letter-spacing: -0.01em;
+    }
+    .brand-mark {
+      width: 18px;
+      height: 18px;
+      flex: none;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 2px;
+    }
+    nav a:not(.brand) {
+      text-decoration: none;
+      color: var(--ink-soft);
+      margin-right: 2px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      padding: 8px 12px;
+      border-radius: 999px;
+      transition: background-color .15s, color .15s;
+    }
+    nav a:not(.brand):hover {
+      background-color: var(--moss-tint);
+      color: var(--moss-dark);
+    }
+
+    /* ------------------------------------------------------------------
+       레이아웃
+    ------------------------------------------------------------------ */
+    .container {
+      max-width: 860px;
+      margin: 40px auto;
+      background-color: var(--paper);
+      padding: 44px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+    }
+
+    h1, h2, h3 {
+      font-family: var(--font-display);
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+    h1 { font-size: 1.9rem; margin: 0 0 14px; }
+    h2 {
+      font-size: 1.45rem;
+      display: inline-block;
+      margin: 0 0 28px;
+      padding-bottom: 8px;
+      border-bottom: 3px solid var(--mustard);
+    }
+    h3 {
+      font-size: 1.1rem;
+      color: var(--moss-dark);
+      margin: 34px 0 14px;
+    }
+
+    p { color: var(--ink); }
+
+    a { color: var(--moss-dark); }
+
+    /* ------------------------------------------------------------------
+       폼 요소
+    ------------------------------------------------------------------ */
+    input, textarea, select {
+      width: 100%;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 15px;
+      font-family: inherit;
+      background-color: var(--paper-soft);
+      color: var(--ink);
+      transition: border-color .15s, box-shadow .15s, background-color .15s;
+    }
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--moss);
+      box-shadow: 0 0 0 3px var(--moss-tint);
+      background-color: var(--paper);
+    }
+    textarea { resize: vertical; }
+
+    button {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 8px;
+      background-color: var(--moss);
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background-color .15s, transform .05s;
+    }
+    button:hover { background-color: var(--moss-dark); }
+    button:active { transform: translateY(1px); }
+    button.danger { background-color: var(--rust); }
+    button.danger:hover { background-color: #8F3F26; }
+
+    .inline-form { display: inline; }
+    .inline-form button {
+      width: auto;
+      margin: 0;
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+
+    /* CTA 버튼 (히어로 등에서 <a> 태그로 쓰는 알약형 버튼) */
+    .btn-primary, .btn-ghost {
+      display: inline-block;
+      text-decoration: none;
+      font-weight: 700;
+      padding: 12px 26px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      transition: background-color .15s, color .15s, border-color .15s;
+    }
+    .btn-primary { background-color: var(--moss); color: #fff; }
+    .btn-primary:hover { background-color: var(--moss-dark); }
+    .btn-ghost { border: 1.5px solid var(--ink); color: var(--ink); }
+    .btn-ghost:hover { background-color: var(--paper-soft); }
+
+    /* ------------------------------------------------------------------
+       목록 / 상태 배지 / 안내문
+    ------------------------------------------------------------------ */
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { padding: 12px 4px; border-bottom: 1px solid var(--line); }
+    li:last-child { border-bottom: none; }
+
+    .flash {
+      background-color: var(--mustard-tint);
+      color: #6B4A12;
+      padding: 12px 16px;
+      border: 1px solid var(--mustard);
+      border-radius: 8px;
+      margin-bottom: 22px;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-left: 8px;
+      font-family: var(--font-mono);
+      letter-spacing: .03em;
+      vertical-align: middle;
+    }
+    .badge.blocked, .badge.suspended { background-color: var(--rust-tint); color: var(--rust); }
+    .badge.active { background-color: var(--moss-tint); color: var(--moss-dark); }
+    .badge.admin { background-color: var(--mustard-tint); color: #7A5313; }
+
+    .hint-text { color: var(--ink-soft); font-size: 13px; }
+    .empty-state {
+      color: var(--ink-soft);
+      padding: 28px 0;
+      text-align: center;
+      border: 1px dashed var(--line);
+      border-radius: 10px;
+      margin: 16px 0;
+    }
+    .balance-line {
+      font-family: var(--font-mono);
+      color: var(--ink-soft);
+      font-size: 0.95rem;
+      margin: -6px 0 30px;
+    }
+    .balance-line strong { color: var(--moss-dark); font-size: 1.05rem; }
+
+    /* ------------------------------------------------------------------
+       상품 카드 (시그니처 요소: 가격표처럼 왼쪽에 펀치홀이 뚫린 카드)
+    ------------------------------------------------------------------ */
+    .product-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 16px;
+      margin: 8px 0 4px;
+    }
+    .product-card {
+      position: relative;
+      background-color: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 4px 14px 14px 4px;
+      padding: 22px 18px 20px 28px;
+      box-shadow: var(--shadow);
+      transition: transform .12s ease, box-shadow .12s ease;
+      -webkit-mask-image: radial-gradient(circle 5px at 15px 26px, transparent 98%, #000 100%);
+              mask-image: radial-gradient(circle 5px at 15px 26px, transparent 98%, #000 100%);
+    }
+    .product-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 22px rgba(34,48,42,0.14);
+    }
+    .product-card .title {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 1.02rem;
+      color: var(--ink);
+      text-decoration: none;
+      margin-bottom: 12px;
+      line-height: 1.4;
+    }
+    .product-card .title:hover { color: var(--moss-dark); }
+
+    .price-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--mustard);
+      font-size: 0.95rem;
+      letter-spacing: -0.01em;
+    }
+    .price-tag.large { font-size: 1.35rem; }
+
+    /* ------------------------------------------------------------------
+       히어로 (index.html)
+    ------------------------------------------------------------------ */
+    .hero { padding: 12px 0 20px; }
+    .eyebrow {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--moss);
+      margin-bottom: 14px;
+    }
+    .hero h1 { font-size: 2.15rem; line-height: 1.35; margin-bottom: 16px; }
+    .hero h1 em {
+      font-style: normal;
+      color: var(--mustard);
+    }
+    .hero-sub {
+      color: var(--ink-soft);
+      font-size: 1.02rem;
+      max-width: 440px;
+      margin-bottom: 30px;
+    }
+    .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+    /* ------------------------------------------------------------------
+       표 (관리자 페이지)
+    ------------------------------------------------------------------ */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 32px;
+    }
+    th {
+      text-align: left;
+      padding: 10px 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--ink-soft);
+      border-bottom: 2px solid var(--ink);
+    }
+    td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--line);
+      font-size: 14px;
+    }
+
+    /* ------------------------------------------------------------------
+       채팅
+    ------------------------------------------------------------------ */
+    #chat { margin-top: 36px; }
+    #messages {
+      height: 200px;
+      overflow-y: auto;
+      border: 1px dashed var(--line);
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      background-color: var(--paper-soft);
+      font-size: 14px;
+    }
+    #messages li { border-bottom: none; padding: 4px 0; }
+
+    /* 접근성: 키보드 포커스 표시 유지 */
+    a:focus-visible, button:focus-visible {
+      outline: 2px solid var(--moss);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+
+    @media (max-width: 600px) {
+      .container { margin: 0; border-radius: 0; padding: 28px 20px; border: none; }
+      nav { padding: 14px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="{{ url_for('index') }}" class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M3 11.5L11.5 3H19a2 2 0 0 1 2 2v7.5L12.5 21a2 2 0 0 1-2.8 0L3 13.8a2 2 0 0 1 0-2.3Z" stroke="#3F6D52" stroke-width="1.6" stroke-linejoin="round"/>
+        <circle cx="15.5" cy="8.5" r="1.6" fill="#B9781E"/>
+      </svg>
+      TINY MARKET
+    </a>
+    <div class="nav-links">
+      {% if session.get('user_id') %}
+        <a href="{{ url_for('dashboard') }}">대시보드</a>
+        <a href="{{ url_for('search') }}">검색</a>
+        <a href="{{ url_for('remit') }}">송금</a>
+        <a href="{{ url_for('profile') }}">프로필</a>
+        <a href="{{ url_for('report') }}">신고하기</a>
+        {% if nav_user and nav_user.role == 'admin' %}
+          <a href="{{ url_for('admin_dashboard') }}">관리자</a>
+        {% endif %}
+        <a href="{{ url_for('logout') }}">로그아웃</a>
+      {% else %}
+        <a href="{{ url_for('login') }}">로그인</a>
+        <a href="{{ url_for('register') }}">회원가입</a>
+      {% endif %}
+    </div>
+  </nav>
+  <div class="container">
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <ul>
+          {% for message in messages %}
+            <li class="flash">{{ message }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </div>
+</body>
+</html>

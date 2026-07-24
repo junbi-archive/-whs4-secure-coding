@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}상품 상세보기{% endblock %}
+{% block content %}
+<h2>
+  {{ product.title }}
+  {% if product.status == 'blocked' %}<span class="badge blocked">차단됨</span>{% endif %}
+</h2>
+<p>{{ product.description }}</p>
+<p><span class="price-tag large">{{ "{:,}".format(product.price) }}원</span></p>
+<p>
+  판매자:
+  {% if seller %}
+    <a href="{{ url_for('user_profile', user_id=seller.id) }}">{{ seller.username }}</a>
+  {% else %}
+    알 수 없음
+  {% endif %}
+</p>
+
+{% if is_owner %}
+  <p>
+    <a href="{{ url_for('edit_product', product_id=product.id) }}">수정하기</a>
+    &nbsp;|&nbsp;
+    <form class="inline-form" method="post" action="{{ url_for('delete_product', product_id=product.id) }}"
+          onsubmit="return confirm('정말 삭제하시겠습니까?');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="danger">삭제하기</button>
+    </form>
+  </p>
+{% elif me and seller %}
+  <p>
+    <a href="{{ url_for('private_chat', other_id=seller.id) }}">판매자와 1:1 채팅</a>
+    &nbsp;|&nbsp;
+    <a href="{{ url_for('remit', to=seller.id) }}">판매자에게 송금하기</a>
+    &nbsp;|&nbsp;
+    <a href="{{ url_for('report', target_id=product.id) }}">이 상품 신고하기</a>
+  </p>
+{% endif %}
+
+<p><a href="{{ url_for('dashboard') }}">대시보드로 돌아가기</a></p>
+{% endblock %}

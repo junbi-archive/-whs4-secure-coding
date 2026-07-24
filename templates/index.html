@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}환영합니다{% endblock %}
+{% block content %}
+<div class="hero">
+  <span class="eyebrow">TINY MARKET</span>
+  <h1>필요 없는 물건,<br>필요한 사람에게</h1>
+  <p class="hero-sub">회원가입하고 상품을 올리거나, 마음에 드는 물건을 찾아보세요.</p>
+  <div class="hero-actions">
+    <a class="btn-primary" href="{{ url_for('login') }}">로그인</a>
+    <a class="btn-ghost" href="{{ url_for('register') }}">회원가입</a>
+  </div>
+</div>
+{% endblock %}

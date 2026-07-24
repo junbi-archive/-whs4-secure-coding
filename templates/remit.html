@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}송금{% endblock %}
+{% block content %}
+<h2>송금</h2>
+<p class="balance-line">현재 잔액 <strong>{{ "{:,}".format(me.balance) }}원</strong></p>
+
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  받는 사람 ID: <input type="text" name="receiver_id" required value="{{ prefill_receiver }}"><br>
+  금액: <input type="number" name="amount" required min="1" max="10000000" step="1"><br>
+  <button type="submit">송금하기</button>
+</form>
+<p class="hint-text">
+  받는 사람의 ID는 상대방 프로필 페이지 링크에서 확인할 수 있습니다.
+</p>
+
+<h3>최근 송금 내역</h3>
+<ul>
+  {% for tx in history %}
+    <li>
+      {{ tx.created_at }} —
+      {% if tx.sender_id == me.id %}
+        보냄: {{ "{:,}".format(tx.amount) }}원 (받는 이 ID: {{ tx.receiver_id }})
+      {% else %}
+        받음: {{ "{:,}".format(tx.amount) }}원 (보낸 이 ID: {{ tx.sender_id }})
+      {% endif %}
+    </li>
+  {% else %}
+    <li>송금 내역이 없습니다.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

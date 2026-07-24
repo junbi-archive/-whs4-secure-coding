@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ target.username }}님의 프로필{% endblock %}
+{% block content %}
+<h2>
+  {{ target.username }}
+  {% if target.role == 'admin' %}<span class="badge admin">관리자</span>{% endif %}
+  {% if target.status == 'suspended' %}<span class="badge suspended">휴면</span>{% endif %}
+</h2>
+<p>{{ target.bio or '(소개글이 없습니다)' }}</p>
+
+{% if me and target.id != me.id %}
+  <p>
+    <a href="{{ url_for('private_chat', other_id=target.id) }}">1:1 채팅 시작</a>
+    &nbsp;|&nbsp;
+    <a href="{{ url_for('remit', to=target.id) }}">송금하기</a>
+    &nbsp;|&nbsp;
+    <a href="{{ url_for('report', target_id=target.id) }}">신고하기</a>
+  </p>
+{% endif %}
+
+<p><a href="{{ url_for('dashboard') }}">대시보드로 돌아가기</a></p>
+{% endblock %}

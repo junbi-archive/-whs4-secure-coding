@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}프로필{% endblock %}
+{% block content %}
+<h2>프로필 관리</h2>
+<p>사용자명: {{ user.username }}</p>
+
+<h3>소개글 수정</h3>
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="form_type" value="bio">
+  소개글 (최대 500자): <br>
+  <textarea name="bio" rows="4" cols="50" maxlength="500">{{ user.bio or '' }}</textarea><br>
+  <button type="submit">프로필 업데이트</button>
+</form>
+
+<h3>비밀번호 변경</h3>
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="form_type" value="password">
+  현재 비밀번호: <input type="password" name="current_password" required autocomplete="current-password"><br>
+  새 비밀번호 (8자 이상, 대문자/소문자/숫자/특수문자 각각 1개 이상 포함): <input type="password" name="new_password" required minlength="8" maxlength="128" autocomplete="new-password"><br>
+  새 비밀번호 확인: <input type="password" name="new_password_confirm" required minlength="8" maxlength="128" autocomplete="new-password"><br>
+  <button type="submit">비밀번호 변경</button>
+</form>
+{% endblock %}

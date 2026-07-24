@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}관리자{% endblock %}
+{% block content %}
+<h2>관리자 대시보드</h2>
+
+<h3>사용자 목록</h3>
+<table>
+  <tr><th>사용자명</th><th>ID</th><th>역할</th><th>상태</th><th>잔액</th><th>관리</th></tr>
+  {% for u in users %}
+    <tr>
+      <td><a href="{{ url_for('user_profile', user_id=u.id) }}">{{ u.username }}</a></td>
+      <td style="font-size:11px; color:#888;">{{ u.id }}</td>
+      <td>{{ u.role }}</td>
+      <td><span class="badge {{ u.status }}">{{ u.status }}</span></td>
+      <td>{{ "{:,}".format(u.balance) }}</td>
+      <td>
+        {% if u.role != 'admin' %}
+          <form class="inline-form" method="post" action="{{ url_for('admin_toggle_user', user_id=u.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">{{ '해제' if u.status == 'suspended' else '휴면 처리' }}</button>
+          </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+</table>
+
+<h3>상품 목록</h3>
+<table>
+  <tr><th>제목</th><th>가격</th><th>판매자ID</th><th>상태</th><th>관리</th></tr>
+  {% for p in products %}
+    <tr>
+      <td><a href="{{ url_for('view_product', product_id=p.id) }}">{{ p.title }}</a></td>
+      <td>{{ "{:,}".format(p.price) }}</td>
+      <td>{{ p.seller_id }}</td>
+      <td><span class="badge {{ p.status }}">{{ p.status }}</span></td>
+      <td>
+        <form class="inline-form" method="post" action="{{ url_for('admin_toggle_product', product_id=p.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit">{{ '차단 해제' if p.status == 'blocked' else '차단' }}</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+</table>
+
+<h3>신고 내역</h3>
+<table>
+  <tr><th>일시</th><th>신고자ID</th><th>대상ID</th><th>대상유형</th><th>사유</th></tr>
+  {% for r in reports %}
+    <tr>
+      <td>{{ r.created_at }}</td>
+      <td>{{ r.reporter_id }}</td>
+      <td>{{ r.target_id }}</td>
+      <td>{{ r.target_type }}</td>
+      <td>{{ r.reason }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5">신고 내역이 없습니다.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

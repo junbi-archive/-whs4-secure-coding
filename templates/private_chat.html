@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ other.username }}님과의 대화{% endblock %}
+{% block content %}
+<h2>{{ other.username }}님과의 1:1 대화</h2>
+
+<div id="chat">
+  <ul id="messages">
+    {% for m in history %}
+      <li>{{ m.sender_username }}: {{ m.message }}</li>
+    {% endfor %}
+  </ul>
+  <input id="chat_input" type="text" placeholder="메시지를 입력하세요" maxlength="500">
+  <button onclick="sendMessage()">전송</button>
+</div>
+
+<p><a href="{{ url_for('user_profile', user_id=other.id) }}">{{ other.username }}님 프로필로 돌아가기</a></p>
+
+<script type="text/javascript">
+  var ROOM = {{ room | tojson }};
+
+  var socket = io();
+  socket.on('connect', function() {
+    socket.emit('join_private', { 'room': ROOM });
+  });
+  socket.on('private_message', function(data) {
+    var messages = document.getElementById('messages');
+    var item = document.createElement('li');
+    item.textContent = data.username + ": " + data.message;
+    messages.appendChild(item);
+    messages.scrollTop = messages.scrollHeight;
+  });
+  function sendMessage() {
+    var input = document.getElementById('chat_input');
+    var message = input.value;
+    if (message) {
+      socket.emit('send_private_message', { 'room': ROOM, 'message': message });
+      input.value = "";
+    }
+  }
+  window.onload = function() {
+    var messages = document.getElementById('messages');
+    messages.scrollTop = messages.scrollHeight;
+  };
+</script>
+{% endblock %}
